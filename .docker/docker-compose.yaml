@@ -1,0 +1,56 @@
+services:
+  postgres_dev_db:
+    container_name: postgres_dev_db
+    image: postgres:15.1-alpine
+    restart: always
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres-auth-service
+
+  postgres_task_db:
+    container_name: postgres_task_db
+    image: postgres:15.1-alpine
+    restart: always
+    ports:
+      - "5431:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres-task-service
+
+  nats:
+    image: nats:2.11-alpine
+    ports:
+      - "4222:4222"
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: .docker/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - docker-compose-variables.env
+    depends_on:
+      - postgres_dev_db
+      - nats
+
+  email-service:
+    build:
+      context: ../../email-service
+      dockerfile: .docker/Dockerfile
+    depends_on:
+      - nats
+
+  task-service:
+    build:
+      context: ../../task-service
+      dockerfile: .docker/Dockerfile
+    env_file:
+      - docker-compose-variables.env
+    depends_on:
+      - nats
+      - postgres_task_db
